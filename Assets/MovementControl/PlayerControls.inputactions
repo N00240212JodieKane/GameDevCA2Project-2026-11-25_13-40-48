@@ -19,17 +19,6 @@
             ],
             "bindings": [
                 {
-                    "name": "",
-                    "id": "459ba5eb-be4b-46fd-ac9e-52abbfa15b37",
-                    "path": "",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Move",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
                     "name": "2D Vector",
                     "id": "d41cb306-87e3-4627-aafc-b2889a7725d3",
                     "path": "2DVector",
@@ -65,7 +54,7 @@
                 {
                     "name": "left",
                     "id": "4e01f465-0698-4e48-b29c-cfcf91c6e013",
-                    "path": "<Keyboard>/leftArrow",
+                    "path": "<Keyboard>/a",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
@@ -76,7 +65,7 @@
                 {
                     "name": "right",
                     "id": "9ed11f9e-f21e-433f-ad04-9418464536c8",
-                    "path": "<Keyboard>/rightArrow",
+                    "path": "<Keyboard>/d",
                     "interactions": "",
                     "processors": "",
                     "groups": "",

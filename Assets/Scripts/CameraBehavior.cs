@@ -7,14 +7,25 @@ public class CameraBehavior : MonoBehaviour
     private Transform _target;
 
     void Start()
-    {
-        _target = GameObject.Find("Player").transform;
-    }
+{
+    GameObject player = GameObject.Find("Player");
 
-    void LateUpdate()
+    if (player != null)
     {
-        this.transform.position = _target.TransformPoint(CamOffSet);
-        this.transform.LookAt(_target);
+        _target = player.transform;
     }
+    else
+    {
+        Debug.LogError("Player object not found!");
+    }
+}
+
+void LateUpdate()
+{
+    if (_target == null) return;
+
+    transform.position = _target.TransformPoint(CamOffSet);
+    transform.LookAt(_target);
+}
 }
 

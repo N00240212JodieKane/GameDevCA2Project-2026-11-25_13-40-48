@@ -57,7 +57,19 @@ public class GameBehavior : MonoBehaviour
         set
         {
             _playerHP = value;
+            UpdateText(HealthText, _HealthBaseText, _playerHP);
             Debug.LogFormat("Player Health: {0}", HP);
+
+            if (_playerHP <= 0)
+            {
+                ProgressText.text = "You died! Try again!";
+                if (WinButton != null)
+                {
+                    WinButton.gameObject.SetActive(true);
+                }
+                Cursor.lockState = CursorLockMode.None;
+                Time.timeScale = 0f;
+            }
         }
     }
 
@@ -76,6 +88,7 @@ public class GameBehavior : MonoBehaviour
             WinButton.gameObject.SetActive(true);
         }
         
+        Cursor.lockState = CursorLockMode.None;
         Time.timeScale = 0f;
     }
 

@@ -20,28 +20,49 @@ public class EnemyBehavior : MonoBehaviour
     {
         _currentHealth = MaxHealth;
 
+        // Find Player
         GameObject playerObj = GameObject.Find("Player");
+
         if (playerObj != null)
         {
             Player = playerObj.transform;
         }
         else
         {
-            Debug.LogError("Could not find a GameObject named 'Player' in the scene!");
+            Debug.LogError("Could not find a GameObject named 'Player'!");
         }
 
+        // Get NavMeshAgent
         _agent = GetComponent<NavMeshAgent>();
+
+        if (_agent == null)
+        {
+            Debug.LogError("Enemy needs a NavMeshAgent!");
+            enabled = false;
+            return;
+        }
+
+        // Initialise patrol route
         InitializePatrolRoute();
-        MoveToNextPatrolLocation();
+
+        if (Locations.Count > 0)
+        {
+            MoveToNextPatrolLocation();
+        }
     }
 
     void Update()
     {
+        if (_agent == null || !_agent.isOnNavMesh)
+            return;
+
         if (_isChasing && Player != null)
         {
             _agent.destination = Player.position;
         }
-        else if (_agent.remainingDistance < 0.2f && !_agent.pathPending)
+        else if (!_agent.pathPending &&
+                 _agent.remainingDistance <= _agent.stoppingDistance + 0.3f &&
+                 Locations.Count > 0)
         {
             MoveToNextPatrolLocation();
         }
@@ -55,23 +76,46 @@ public class EnemyBehavior : MonoBehaviour
             return;
         }
 
+        Locations.Clear();
+
         foreach (Transform child in PatrolRoute)
         {
             Locations.Add(child);
+        }
+
+        if (Locations.Count == 0)
+        {
+            Debug.LogError("No patrol locations assigned!");
         }
     }
 
     void MoveToNextPatrolLocation()
     {
-        if (Locations.Count == 0) return;
+        if (Locations.Count == 0 || _agent == null || !_agent.isOnNavMesh)
+            return;
 
-        _agent.destination = Locations[_locationIndex].position;
+        Vector3 targetPos = Locations[_locationIndex].position;
+
+        // Snap the target position to the nearest valid point on the NavMesh
+        if (NavMesh.SamplePosition(targetPos, out NavMeshHit hit, 5.0f, NavMesh.AllAreas))
+        {
+            _agent.destination = hit.position;
+        }
+        else
+        {
+            _agent.destination = targetPos;
+        }
+
         _locationIndex = (_locationIndex + 1) % Locations.Count;
     }
 
     public void TakeDamage(int damageAmount)
     {
+        if (damageAmount <= 0 || _currentHealth <= 0)
+            return;
+
         _currentHealth -= damageAmount;
+
         Debug.Log(gameObject.name + " took damage! Remaining health: " + _currentHealth);
 
         if (_currentHealth <= 0)
@@ -90,7 +134,7 @@ public class EnemyBehavior : MonoBehaviour
     {
         Debug.Log("Enemy was hit by: " + collision.gameObject.name);
 
-        if (collision.gameObject.name.Contains("Bullet"))
+        if (collision.gameObject.name.StartsWith("Bullet") || collision.gameObject.CompareTag("Bullet"))
         {
             TakeDamage(1);
             Destroy(collision.gameObject);

@@ -3,20 +3,21 @@ using UnityEngine.InputSystem;
 
 public class PlayerBehavior : MonoBehaviour
 {
-    [Header("Movement & Jumping")]
+    [Header("Movement & Look")]
     public float MoveSpeed = 10f;
-    public float RotateSpeed = 75f;
+    public float MouseSensitivity = 0.2f;
     public float JumpVelocity = 5f;
     public float DistanceToGround = 0.1f;
     public LayerMask GroundLayer;
 
     [Header("Combat")]
     public GameObject Bullet;
-    public float BulletSpeed = 100f;
+    public float BulletSpeed = 40f;
     public Camera mainCamera;
 
     private float _vInput;
     private float _hInput;
+    private float _cameraPitch = 0f;
     private bool _isJumping;
     private bool _isShooting;
 
@@ -29,7 +30,7 @@ public class PlayerBehavior : MonoBehaviour
         _rb = GetComponent<Rigidbody>();
         _col = GetComponent<CapsuleCollider>();
         _gameManager = GameObject.Find("GameManager").GetComponent<GameBehavior>();
-        
+
         if (mainCamera == null)
         {
             mainCamera = Camera.main;
@@ -41,23 +42,42 @@ public class PlayerBehavior : MonoBehaviour
     void OnMove(InputValue value)
     {
         Vector2 move = value.Get<Vector2>();
-        _vInput = move.y * MoveSpeed;
-        _hInput = move.x * RotateSpeed;
+        _vInput = move.y;
+        _hInput = move.x;
     }
 
     void Update()
     {
-        _isJumping |= Keyboard.current.spaceKey.wasPressedThisFrame;
-        _isShooting |= Mouse.current.leftButton.wasPressedThisFrame;
+        // Mouse Look
+        if (Mouse.current != null)
+        {
+            Vector2 mouseDelta = Mouse.current.delta.ReadValue() * MouseSensitivity;
+
+            // Rotate player left/right
+            transform.Rotate(Vector3.up * mouseDelta.x);
+
+            // Tilt camera up/down
+            _cameraPitch -= mouseDelta.y;
+            _cameraPitch = Mathf.Clamp(_cameraPitch, -80f, 80f);
+            mainCamera.transform.localRotation = Quaternion.Euler(_cameraPitch, 0f, 0f);
+        }
+
+        if (Keyboard.current != null)
+        {
+            _isJumping |= Keyboard.current.spaceKey.wasPressedThisFrame;
+        }
+
+        if (Mouse.current != null)
+        {
+            _isShooting |= Mouse.current.leftButton.wasPressedThisFrame;
+        }
     }
 
     void FixedUpdate()
     {
-        // Movement and Rotation
-        Vector3 rotation = Vector3.up * _hInput;
-        Quaternion angleRot = Quaternion.Euler(rotation * Time.fixedDeltaTime);
-        _rb.MovePosition(this.transform.position + this.transform.forward * _vInput * Time.fixedDeltaTime);
-        _rb.MoveRotation(_rb.rotation * angleRot);
+        // Forward/Back + Left/Right Strafe movement
+        Vector3 moveDir = (transform.forward * _vInput + transform.right * _hInput).normalized;
+        _rb.MovePosition(_rb.position + moveDir * MoveSpeed * Time.fixedDeltaTime);
 
         // Jumping
         if (IsGrounded() && _isJumping)
@@ -68,25 +88,35 @@ public class PlayerBehavior : MonoBehaviour
 
         // Shooting
         if (_isShooting)
-{
-    Vector3 spawnPos = this.transform.position + (mainCamera.transform.forward * 1.5f);
-    GameObject newBullet = Instantiate(Bullet, spawnPos, mainCamera.transform.rotation);
+        {
+            Vector3 spawnPos = mainCamera.transform.position + (mainCamera.transform.forward * 1.0f);
+            GameObject newBullet = Instantiate(Bullet, spawnPos, mainCamera.transform.rotation);
 
-    // Prevent the bullet from hitting the player
-    Physics.IgnoreCollision(newBullet.GetComponent<Collider>(), _col);
+            Collider bulletCol = newBullet.GetComponent<Collider>();
+            if (bulletCol != null && _col != null)
+            {
+                Physics.IgnoreCollision(bulletCol, _col);
+            }
 
-    Rigidbody bulletRB = newBullet.GetComponent<Rigidbody>();
-    bulletRB.linearVelocity = mainCamera.transform.forward * BulletSpeed;
-}
-
+            Rigidbody bulletRB = newBullet.GetComponent<Rigidbody>();
+            if (bulletRB != null)
+            {
+                bulletRB.linearVelocity = mainCamera.transform.forward * BulletSpeed;
+            }
+        }
         _isShooting = false;
     }
 
     void OnCollisionEnter(Collision collision)
     {
-        if (collision.gameObject.name == "Enemy")
+        Debug.Log("Player touched: " + collision.gameObject.name);
+
+        if (collision.gameObject.CompareTag("Enemy") ||
+            collision.gameObject.name.StartsWith("Enemy") ||
+            collision.transform.root.name.StartsWith("Enemy"))
         {
             _gameManager.HP -= 1;
+            Debug.Log("Player took damage! Current HP: " + _gameManager.HP);
         }
     }
 
