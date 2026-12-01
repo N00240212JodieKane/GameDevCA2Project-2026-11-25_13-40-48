@@ -1,6 +1,6 @@
 using UnityEngine;
-using UnityEngine.UI; // Required for Button
-using UnityEngine.SceneManagement; // Required to restart the scene
+using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 using TMPro;
 
 public class GameBehavior : MonoBehaviour
@@ -8,23 +8,25 @@ public class GameBehavior : MonoBehaviour
     private int _itemsCollected = 0;
     private int _playerHP = 10;
 
+    public int MaxHP = 10;
     public int MaxItems = 4;
 
     private string _ItemBaseText = "Items Collected: ";
-    private string _HealthBaseText = "Player Health: ";
 
-    // Uses TMP_Text (the base TextMeshPro class for UI)
-    public TMP_Text HealthText, ItemText, ProgressText;
-    
-    // Assign a UI Button in the Inspector to serve as your Win Screen/Button
+    public TMP_Text ItemText, ProgressText;
+    public HealthBar HealthBar;
     public Button WinButton;
 
     void Start()
     {
+        _playerHP = MaxHP;
         UpdateText(ItemText, _ItemBaseText, _itemsCollected);
-        UpdateText(HealthText, _HealthBaseText, _playerHP);
 
-        // Ensure the win button is hidden at the start of the game
+        if (HealthBar != null)
+        {
+            HealthBar.SetMaxHealth(MaxHP);
+        }
+
         if (WinButton != null)
         {
             WinButton.gameObject.SetActive(false);
@@ -56,8 +58,14 @@ public class GameBehavior : MonoBehaviour
         get { return _playerHP; }
         set
         {
-            _playerHP = value;
-            UpdateText(HealthText, _HealthBaseText, _playerHP);
+            // Prevents HP from exceeding MaxHP or dropping below 0
+            _playerHP = Mathf.Clamp(value, 0, MaxHP);
+            
+            if (HealthBar != null)
+            {
+                HealthBar.SetHealth(_playerHP);
+            }
+
             Debug.LogFormat("Player Health: {0}", HP);
 
             if (_playerHP <= 0)
@@ -75,14 +83,16 @@ public class GameBehavior : MonoBehaviour
 
     private void UpdateText(TMP_Text textField, string baseText, int value)
     {
-        textField.text = baseText + value;
+        if (textField != null)
+        {
+            textField.text = baseText + value;
+        }
     }
 
     private void TriggerWin()
     {
         ProgressText.text = "CONGRATS MY FRIENDS YOU WIN!!";
         
-        // Show the win button and pause the game
         if (WinButton != null)
         {
             WinButton.gameObject.SetActive(true);
@@ -92,7 +102,6 @@ public class GameBehavior : MonoBehaviour
         Time.timeScale = 0f;
     }
 
-    // Link this method to your WinButton's OnClick() event in the Inspector
     public void RestartScene()
     {
         Time.timeScale = 1f;

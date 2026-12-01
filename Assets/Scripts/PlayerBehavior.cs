@@ -15,6 +15,9 @@ public class PlayerBehavior : MonoBehaviour
     public float BulletSpeed = 40f;
     public Camera mainCamera;
 
+    [Header("UI Dialogue")]
+    public GameObject DialoguePanel;
+
     private float _vInput;
     private float _hInput;
     private float _cameraPitch = 0f;
@@ -36,6 +39,12 @@ public class PlayerBehavior : MonoBehaviour
             mainCamera = Camera.main;
         }
 
+        // Automatically finds DialoguePanel if you forget to drag it into the Inspector
+        if (DialoguePanel == null)
+        {
+            DialoguePanel = GameObject.Find("DialoguePanel");
+        }
+
         Cursor.lockState = CursorLockMode.Locked;
     }
 
@@ -48,6 +57,26 @@ public class PlayerBehavior : MonoBehaviour
 
     void Update()
     {
+        // Check if DialoguePanel is currently open on screen
+        bool isTalking = (DialoguePanel != null && DialoguePanel.activeInHierarchy);
+
+        if (isTalking)
+        {
+            // Unlock cursor so you can click choices cleanly, and stop camera/shooting
+            if (Cursor.lockState != CursorLockMode.None)
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
+            return;
+        }
+        else if (Time.timeScale > 0f && Cursor.lockState != CursorLockMode.Locked)
+        {
+            // Re-lock cursor once dialogue closes (as long as game isn't paused on Win/Lose screen)
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
         // Mouse Look
         if (Mouse.current != null)
         {
@@ -75,6 +104,12 @@ public class PlayerBehavior : MonoBehaviour
 
     void FixedUpdate()
     {
+        // Optional: Also prevent walking away while talking to an NPC
+        if (DialoguePanel != null && DialoguePanel.activeInHierarchy)
+        {
+            return;
+        }
+
         // Forward/Back + Left/Right Strafe movement
         Vector3 moveDir = (transform.forward * _vInput + transform.right * _hInput).normalized;
         _rb.MovePosition(_rb.position + moveDir * MoveSpeed * Time.fixedDeltaTime);

@@ -19,18 +19,18 @@ public class NPCDialogue : MonoBehaviour
     public string[] Lines = new string[]
     {
         "Meow! Thank goodness you're here!",
-        "The enemies took my items. Will you help me find all 4?"
+        "I dropped my treasures. Will you help me find all 5?"
     };
 
     [Header("Choice 1 Settings")]
     public string Choice1Label = "Yes, I'll help!";
     [TextArea(2, 4)]
-    public string Choice1Reply = "Thank You, Kill them all!!!";
+    public string Choice1Reply = "Thank You, careful off the enemies annd if you get hit have some cake!";
 
     [Header("Choice 2 Settings")]
     public string Choice2Label = "Nah.";
     [TextArea(2, 4)]
-    public string Choice2Reply = "You Monster...How dare you!!";
+    public string Choice2Reply = "Oh...How dare you!!";
 
     private int _lineIndex = 0;
     private bool _playerInRange = false;
