@@ -16,7 +16,8 @@ public class PlayerBehavior : MonoBehaviour
     public Camera mainCamera;
 
     [Header("UI Dialogue")]
-    public GameObject DialoguePanel;
+    public GameObject DialogueChoiceButton;
+        public MonoBehaviour CinemachineInput;
 
     private float _vInput;
     private float _hInput;
@@ -39,12 +40,6 @@ public class PlayerBehavior : MonoBehaviour
             mainCamera = Camera.main;
         }
 
-        // Automatically finds DialoguePanel if you forget to drag it into the Inspector
-        if (DialoguePanel == null)
-        {
-            DialoguePanel = GameObject.Find("DialoguePanel");
-        }
-
         Cursor.lockState = CursorLockMode.Locked;
     }
 
@@ -57,12 +52,9 @@ public class PlayerBehavior : MonoBehaviour
 
     void Update()
     {
-        // Check if DialoguePanel is currently open on screen
-        bool isTalking = (DialoguePanel != null && DialoguePanel.activeInHierarchy);
-
-        if (isTalking)
+        // Only pause camera look & shooting if you specifically assigned Choice1B and it is active
+        if (DialogueChoiceButton != null && DialogueChoiceButton.activeInHierarchy)
         {
-            // Unlock cursor so you can click choices cleanly, and stop camera/shooting
             if (Cursor.lockState != CursorLockMode.None)
             {
                 Cursor.lockState = CursorLockMode.None;
@@ -72,7 +64,6 @@ public class PlayerBehavior : MonoBehaviour
         }
         else if (Time.timeScale > 0f && Cursor.lockState != CursorLockMode.Locked)
         {
-            // Re-lock cursor once dialogue closes (as long as game isn't paused on Win/Lose screen)
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }
@@ -104,12 +95,6 @@ public class PlayerBehavior : MonoBehaviour
 
     void FixedUpdate()
     {
-        // Optional: Also prevent walking away while talking to an NPC
-        if (DialoguePanel != null && DialoguePanel.activeInHierarchy)
-        {
-            return;
-        }
-
         // Forward/Back + Left/Right Strafe movement
         Vector3 moveDir = (transform.forward * _vInput + transform.right * _hInput).normalized;
         _rb.MovePosition(_rb.position + moveDir * MoveSpeed * Time.fixedDeltaTime);
