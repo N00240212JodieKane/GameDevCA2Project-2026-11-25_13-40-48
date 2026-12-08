@@ -16,9 +16,10 @@ public class GameBehavior : MonoBehaviour
     public TMP_Text ItemText, ProgressText;
     public HealthBar HealthBar;
     public Button WinButton;
-
-    // Reference to your Teleporter script
     public Teleporter Teleporter;
+
+    // Assign your new GameOverPanel here
+    public GameObject GameOverPanel;
 
     void Start()
     {
@@ -34,6 +35,12 @@ public class GameBehavior : MonoBehaviour
         {
             WinButton.gameObject.SetActive(false);
         }
+
+        // Hide Game Over screen at the start of the game
+        if (GameOverPanel != null)
+        {
+            GameOverPanel.SetActive(false);
+        }
     }
 
     public int Items
@@ -43,17 +50,19 @@ public class GameBehavior : MonoBehaviour
         {
             _itemsCollected = value;
             UpdateText(ItemText, _ItemBaseText, Items);
-            Debug.Log($"Items: {_itemsCollected}");
 
             if (_itemsCollected >= MaxItems)
             {
-                ProgressText.text = "All 5 items collected! Teleporter unlocked!";
+                if (ProgressText != null)
+                {
+                    ProgressText.text = "All " + MaxItems + " items collected! Teleporter unlocked!";
+                }
                 if (Teleporter != null)
                 {
                     Teleporter.UnlockTeleporter();
                 }
             }
-            else
+            else if (ProgressText != null)
             {
                 ProgressText.text = "Item found, only " + (MaxItems - _itemsCollected) + " more to go!";
             }
@@ -72,19 +81,23 @@ public class GameBehavior : MonoBehaviour
                 HealthBar.SetHealth(_playerHP);
             }
 
-            Debug.LogFormat("Player Health: {0}", HP);
-
             if (_playerHP <= 0)
             {
-                ProgressText.text = "You died! Try again!";
-                if (WinButton != null)
-                {
-                    WinButton.gameObject.SetActive(true);
-                }
-                Cursor.lockState = CursorLockMode.None;
-                Time.timeScale = 0f;
+                TriggerGameOver();
             }
         }
+    }
+
+    private void TriggerGameOver()
+    {
+        if (GameOverPanel != null)
+        {
+            GameOverPanel.SetActive(true);
+        }
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        Time.timeScale = 0f;
     }
 
     private void UpdateText(TMP_Text textField, string baseText, int value)
@@ -99,5 +112,12 @@ public class GameBehavior : MonoBehaviour
     {
         Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    public void LoadMainMenu()
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene("MainMenu");
+ // Make sure this matches your Title Screen scene name
     }
 }

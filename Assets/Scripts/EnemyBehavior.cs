@@ -47,6 +47,8 @@ public class EnemyBehavior : MonoBehaviour
 
         if (Locations.Count > 0)
         {
+            // Start each enemy at a random waypoint so they don't all march in the same direction
+            _locationIndex = Random.Range(0, Locations.Count);
             MoveToNextPatrolLocation();
         }
     }
@@ -61,7 +63,7 @@ public class EnemyBehavior : MonoBehaviour
             _agent.destination = Player.position;
         }
         else if (!_agent.pathPending &&
-                 _agent.remainingDistance <= _agent.stoppingDistance + 0.3f &&
+                 _agent.remainingDistance <= _agent.stoppingDistance + 0.5f &&
                  Locations.Count > 0)
         {
             MoveToNextPatrolLocation();
@@ -97,7 +99,7 @@ public class EnemyBehavior : MonoBehaviour
         Vector3 targetPos = Locations[_locationIndex].position;
 
         // Snap the target position to the nearest valid point on the NavMesh
-        if (NavMesh.SamplePosition(targetPos, out NavMeshHit hit, 5.0f, NavMesh.AllAreas))
+        if (NavMesh.SamplePosition(targetPos, out NavMeshHit hit, 15.0f, NavMesh.AllAreas))
         {
             _agent.destination = hit.position;
         }
@@ -106,7 +108,16 @@ public class EnemyBehavior : MonoBehaviour
             _agent.destination = targetPos;
         }
 
-        _locationIndex = (_locationIndex + 1) % Locations.Count;
+        // Pick a different random location next so enemies roam independently
+        if (Locations.Count > 1)
+        {
+            int nextIndex = Random.Range(0, Locations.Count);
+            while (nextIndex == _locationIndex)
+            {
+                nextIndex = Random.Range(0, Locations.Count);
+            }
+            _locationIndex = nextIndex;
+        }
     }
 
     public void TakeDamage(int damageAmount)

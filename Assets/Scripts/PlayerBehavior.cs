@@ -14,10 +14,10 @@ public class PlayerBehavior : MonoBehaviour
     public GameObject Bullet;
     public float BulletSpeed = 40f;
     public Camera mainCamera;
+    public AudioClip ShootSound;
 
     [Header("UI Dialogue")]
     public GameObject DialogueChoiceButton;
-        public MonoBehaviour CinemachineInput;
 
     private float _vInput;
     private float _hInput;
@@ -28,12 +28,14 @@ public class PlayerBehavior : MonoBehaviour
     private Rigidbody _rb;
     private CapsuleCollider _col;
     private GameBehavior _gameManager;
+    private AudioSource _audioSource;
 
     void Start()
     {
         _rb = GetComponent<Rigidbody>();
         _col = GetComponent<CapsuleCollider>();
         _gameManager = GameObject.Find("GameManager").GetComponent<GameBehavior>();
+        _audioSource = GetComponent<AudioSource>();
 
         if (mainCamera == null)
         {
@@ -52,7 +54,8 @@ public class PlayerBehavior : MonoBehaviour
 
     void Update()
     {
-        // Only pause camera look & shooting if you specifically assigned Choice1B and it is active
+        if (PauseMenu.IsPaused) return;
+
         if (DialogueChoiceButton != null && DialogueChoiceButton.activeInHierarchy)
         {
             if (Cursor.lockState != CursorLockMode.None)
@@ -73,10 +76,8 @@ public class PlayerBehavior : MonoBehaviour
         {
             Vector2 mouseDelta = Mouse.current.delta.ReadValue() * MouseSensitivity;
 
-            // Rotate player left/right
             transform.Rotate(Vector3.up * mouseDelta.x);
 
-            // Tilt camera up/down
             _cameraPitch -= mouseDelta.y;
             _cameraPitch = Mathf.Clamp(_cameraPitch, -80f, 80f);
             mainCamera.transform.localRotation = Quaternion.Euler(_cameraPitch, 0f, 0f);
@@ -109,6 +110,11 @@ public class PlayerBehavior : MonoBehaviour
         // Shooting
         if (_isShooting)
         {
+            if (_audioSource != null && ShootSound != null)
+            {
+                _audioSource.PlayOneShot(ShootSound);
+            }
+
             Vector3 spawnPos = mainCamera.transform.position + (mainCamera.transform.forward * 1.0f);
             GameObject newBullet = Instantiate(Bullet, spawnPos, mainCamera.transform.rotation);
 
@@ -127,18 +133,27 @@ public class PlayerBehavior : MonoBehaviour
         _isShooting = false;
     }
 
-    void OnCollisionEnter(Collision collision)
+        void OnCollisionEnter(Collision collision)
     {
-        Debug.Log("Player touched: " + collision.gameObject.name);
+        HandleEnemyHit(collision.gameObject);
+    }
 
-        if (collision.gameObject.CompareTag("Enemy") ||
-            collision.gameObject.name.StartsWith("Enemy") ||
-            collision.transform.root.name.StartsWith("Enemy"))
+    void OnTriggerEnter(Collider other)
+    {
+        HandleEnemyHit(other.gameObject);
+    }
+
+    private void HandleEnemyHit(GameObject hitObj)
+    {
+        if (hitObj.CompareTag("Enemy") ||
+            hitObj.name.StartsWith("Enemy") ||
+            hitObj.transform.root.name.StartsWith("Enemy"))
         {
             _gameManager.HP -= 1;
             Debug.Log("Player took damage! Current HP: " + _gameManager.HP);
         }
     }
+
 
     private bool IsGrounded()
     {
