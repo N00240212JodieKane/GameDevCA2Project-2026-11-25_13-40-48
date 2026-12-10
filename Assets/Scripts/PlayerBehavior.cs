@@ -10,20 +10,23 @@ public class PlayerBehavior : MonoBehaviour
     public float DistanceToGround = 0.1f;
     public LayerMask GroundLayer;
 
-    [Header("Combat")]
+    [Header("Combat & Weapons")]
     public GameObject Bullet;
+    public GameObject NewGunBullet;
     public float BulletSpeed = 40f;
     public Camera mainCamera;
     public AudioClip ShootSound;
 
-    [Header("UI Dialogue")]
+    [Header("UI Menus")]
     public GameObject DialogueChoiceButton;
+    public GameObject WeaponSelectPanel;
 
     private float _vInput;
     private float _hInput;
     private float _cameraPitch = 0f;
     private bool _isJumping;
     private bool _isShooting;
+    private bool _hasUpgradedGun = false;
 
     private Rigidbody _rb;
     private CapsuleCollider _col;
@@ -56,7 +59,10 @@ public class PlayerBehavior : MonoBehaviour
     {
         if (PauseMenu.IsPaused) return;
 
-        if (DialogueChoiceButton != null && DialogueChoiceButton.activeInHierarchy)
+        bool isMenuOpen = (DialogueChoiceButton != null && DialogueChoiceButton.activeInHierarchy) ||
+                          (WeaponSelectPanel != null && WeaponSelectPanel.activeInHierarchy);
+
+        if (isMenuOpen)
         {
             if (Cursor.lockState != CursorLockMode.None)
             {
@@ -115,25 +121,44 @@ public class PlayerBehavior : MonoBehaviour
                 _audioSource.PlayOneShot(ShootSound);
             }
 
-            Vector3 spawnPos = mainCamera.transform.position + (mainCamera.transform.forward * 1.0f);
-            GameObject newBullet = Instantiate(Bullet, spawnPos, mainCamera.transform.rotation);
-
-            Collider bulletCol = newBullet.GetComponent<Collider>();
-            if (bulletCol != null && _col != null)
+            if (_hasUpgradedGun)
             {
-                Physics.IgnoreCollision(bulletCol, _col);
+                // Fires 3 bullets in a spread pattern (left, center, right)
+                float[] spreadAngles = { -8f, 0f, 8f };
+                foreach (float angle in spreadAngles)
+                {
+                    Quaternion spreadRot = mainCamera.transform.rotation * Quaternion.Euler(0f, angle, 0f);
+                    SpawnBullet(spreadRot);
+                }
             }
-
-            Rigidbody bulletRB = newBullet.GetComponent<Rigidbody>();
-            if (bulletRB != null)
+            else
             {
-                bulletRB.linearVelocity = mainCamera.transform.forward * BulletSpeed;
+                // Standard single shot
+                SpawnBullet(mainCamera.transform.rotation);
             }
         }
         _isShooting = false;
     }
 
-        void OnCollisionEnter(Collision collision)
+    private void SpawnBullet(Quaternion rotation)
+    {
+        Vector3 spawnPos = mainCamera.transform.position + (mainCamera.transform.forward * 1.0f);
+        GameObject newBullet = Instantiate(Bullet, spawnPos, rotation);
+
+        Collider bulletCol = newBullet.GetComponent<Collider>();
+        if (bulletCol != null && _col != null)
+        {
+            Physics.IgnoreCollision(bulletCol, _col);
+        }
+
+        Rigidbody bulletRB = newBullet.GetComponent<Rigidbody>();
+        if (bulletRB != null)
+        {
+            bulletRB.linearVelocity = (rotation * Vector3.forward) * BulletSpeed;
+        }
+    }
+
+    void OnCollisionEnter(Collision collision)
     {
         HandleEnemyHit(collision.gameObject);
     }
@@ -154,10 +179,23 @@ public class PlayerBehavior : MonoBehaviour
         }
     }
 
-
     private bool IsGrounded()
     {
         Vector3 capsuleBottom = new Vector3(_col.bounds.center.x, _col.bounds.min.y, _col.bounds.center.z);
         return Physics.CheckCapsule(_col.bounds.center, capsuleBottom, DistanceToGround, GroundLayer, QueryTriggerInteraction.Ignore);
+    }
+
+    public void EquipNewGun(bool useNewGun)
+    {
+        _hasUpgradedGun = useNewGun;
+
+        if (_hasUpgradedGun)
+        {
+            BulletSpeed = 60f;
+            if (NewGunBullet != null)
+            {
+                Bullet = NewGunBullet;
+            }
+        }
     }
 }

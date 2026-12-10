@@ -55,7 +55,7 @@ public class GameBehavior : MonoBehaviour
             {
                 if (ProgressText != null)
                 {
-                    ProgressText.text = "All " + MaxItems + " items collected! Teleporter unlocked!";
+                    ProgressText.text = "All " + MaxItems + " treasures collected! Teleporter unlocked on the lil hill beside the pizza store!";
                 }
                 if (Teleporter != null)
                 {
@@ -64,7 +64,7 @@ public class GameBehavior : MonoBehaviour
             }
             else if (ProgressText != null)
             {
-                ProgressText.text = "Item found, only " + (MaxItems - _itemsCollected) + " more to go!";
+                ProgressText.text = "Treasure found, only " + (MaxItems - _itemsCollected) + " more to go!";
             }
         }
     }
