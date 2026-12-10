@@ -12,9 +12,9 @@ public class BossBehavior : MonoBehaviour
     public float ChargeInterval = 5f;
     public float ChargeDuration = 1.5f;
 
-    [Header("UI References")]
+    [Header("UI & Teleporter References")]
     public HealthBar BossHealthBar;
-    public GameObject VictoryPanel;
+    public Teleporter VictoryTeleporter;
 
     private int _currentHealth;
     private Transform _player;
@@ -27,7 +27,6 @@ public class BossBehavior : MonoBehaviour
         _currentHealth = MaxHealth;
         _agent = GetComponent<NavMeshAgent>();
 
-        // Ensure Rigidbody is kinematic so it never pushes the player through the floor
         Rigidbody rb = GetComponent<Rigidbody>();
         if (rb != null)
         {
@@ -51,11 +50,6 @@ public class BossBehavior : MonoBehaviour
             BossHealthBar.SetMaxHealth(MaxHealth);
         }
 
-        if (VictoryPanel != null)
-        {
-            VictoryPanel.SetActive(false);
-        }
-
         _chargeTimer = ChargeInterval;
     }
 
@@ -69,7 +63,6 @@ public class BossBehavior : MonoBehaviour
             _agent.destination = _player.position;
         }
 
-        // Periodic speed burst
         _chargeTimer -= Time.deltaTime;
         if (_chargeTimer <= 0f)
         {
@@ -87,7 +80,8 @@ public class BossBehavior : MonoBehaviour
             }
         }
     }
-        void OnTriggerEnter(Collider other)
+
+    void OnTriggerEnter(Collider other)
     {
         if (other.gameObject.name.StartsWith("Bullet") || other.gameObject.CompareTag("Bullet"))
         {
@@ -95,7 +89,6 @@ public class BossBehavior : MonoBehaviour
             Destroy(other.gameObject);
         }
     }
-
 
     void OnCollisionEnter(Collision collision)
     {
@@ -130,14 +123,10 @@ public class BossBehavior : MonoBehaviour
             BossHealthBar.gameObject.SetActive(false);
         }
 
-        if (VictoryPanel != null)
+        if (VictoryTeleporter != null)
         {
-            VictoryPanel.SetActive(true);
+            VictoryTeleporter.UnlockTeleporter();
         }
-
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-        Time.timeScale = 0f;
 
         Destroy(gameObject);
     }
