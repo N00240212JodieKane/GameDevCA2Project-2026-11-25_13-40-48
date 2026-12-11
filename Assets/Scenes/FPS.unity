@@ -2552,6 +2552,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Teleporter
   IsUnlocked: 0
+  LockedMessage: Teleporter locked! Defeat the boss first!
+  VictoryPanel: {fileID: 0}
   LoadNextScene: 1
   NextSceneName: Level_2
   Destination: {fileID: 0}
@@ -7148,7 +7150,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: d3a7a8a0fa4482241887fc4c85e7d164, type: 3}
+  m_Resource: {fileID: 8300000, guid: c24752c930036354cbd29b2b4b6550be, type: 3}
   m_PlayOnAwake: 1
   m_Volume: 0.3
   m_Pitch: 1
